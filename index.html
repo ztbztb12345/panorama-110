@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#25241f">
+  <meta name="description" content="110㎡户型的 720° 室内全景漫游，切换原色与暖灰米色护墙板。">
+  <link rel="icon" href="data:,">
+  <title>颐海澐颂 · 110㎡ 全景漫游</title>
+  <link rel="stylesheet" href="style.css">
+  <script src="panels.js" defer></script>
+  <script src="tour.js" defer></script>
+</head>
+<body>
+  <main class="tour" id="tour">
+    <header class="header">
+      <div class="brand">
+        <h1>颐海澐颂<span>110㎡ 户型</span></h1>
+        <p>720° 室内全景</p>
+      </div>
+      <button class="utility" id="plan-toggle" type="button" aria-expanded="false" aria-controls="floorplan"><span aria-hidden="true" class="plan-icon"></span>户型图</button>
+    </header>
+    <section class="stage" aria-label="室内全景">
+      <canvas id="panorama" tabindex="0" aria-label="室内全景，可用方向键旋转，使用加减键缩放"></canvas>
+      <div class="shade"></div>
+      <div id="message" class="message" role="status" aria-live="polite">正在加载全景…</div>
+      <div class="room-title">
+        <div class="room-name" id="room-name">客餐厅</div>
+        <p class="hint"><span class="drag-icon" aria-hidden="true">↔</span>拖动环顾<span class="desktop-hint"> · 滚轮缩放</span><span id="quality-status" role="status"></span></p>
+      </div>
+      <div class="palette" aria-label="护墙板颜色">
+        <div class="palette-title">
+          <span>护墙板颜色</span>
+          <small id="palette-note">效果示意</small>
+        </div>
+        <div class="swatches">
+          <button type="button" data-color="original" aria-pressed="false"><i aria-hidden="true" class="original-chip"></i>原色</button>
+          <button type="button" data-color="warm" aria-pressed="true"><i aria-hidden="true" class="warm-chip"></i>暖灰米色</button>
+        </div>
+      </div>
+      <div class="view-controls" aria-label="视角控制">
+        <button type="button" class="view-button" id="zoom-in" aria-label="放大" title="放大">+</button>
+        <button type="button" class="view-button" id="zoom-out" aria-label="缩小" title="缩小">−</button>
+        <button type="button" class="view-button" id="reset" aria-label="重置视角" title="重置视角">↺</button>
+        <button type="button" class="view-button" id="fullscreen" aria-label="全屏" title="全屏" aria-pressed="false"><span class="full-icon" aria-hidden="true"></span></button>
+      </div>
+      <aside id="floorplan" class="floorplan" hidden>
+        <div class="plan-header"><strong>110㎡ 户型图</strong><button type="button" id="plan-close" aria-label="关闭户型图">×</button></div>
+        <div class="plan-body" id="plan-body"><img id="plan-image" alt="110 平方米户型图"></div>
+      </aside>
+    </section>
+    <nav class="rooms" id="rooms" aria-label="切换空间"></nav>
+    <noscript><p class="message">请启用 JavaScript 后查看全景。</p></noscript>
+  </main>
+</body>
+</html>

@@ -111,16 +111,19 @@
       vec3 outputColor = mix(source, greigeWood, uWarm * mask.r * woodWeight);
       outputColor = mix(outputColor, greigeLight, uWarm * mask.g * lightWeight);
       if (uWhite) {
-        // Red is wall coverage, green is premultiplied wall luminance,
-        // and blue is ceiling coverage. The original lighting gives the
-        // white ceiling its depth and keeps the light strips gently warm.
+        // Red covers replacement panels and blue covers ceilings. Green
+        // stores panel luminance, or plaster coverage where there is no panel.
         vec3 paint = texture2D(uWhiteWalls, atlasUV(face, uPaintSide)).rgb;
         float lift = 0.31 * (1.0 - light) * smoothstep(0.15, 0.57, light);
         float warmth = mix(0.16, 0.53, smoothstep(0.65, 0.95, light));
         vec3 ceiling = (light + lift) * vec3(1.012, 1.0, 0.982) + (source - vec3(light)) * warmth;
         float ceilingWeight = (1.0 - smoothstep(0.22, 0.42, saturation)) * smoothstep(0.10, 0.27, light);
-        outputColor = mix(source, ceiling, paint.b * ceilingWeight) * (1.0 - paint.r)
-          + paint.g * vec3(1.014, 1.0, 0.974);
+        vec3 whiteTint = vec3(1.014, 1.0, 0.974);
+        vec3 plaster = (light + 0.10 * (1.0 - light) * smoothstep(0.15, 0.50, light)) * whiteTint;
+        float plasterWeight = max(paint.g - paint.r, 0.0) * smoothstep(0.12, 0.30, light) * 0.82;
+        vec3 base = mix(source, ceiling, paint.b * ceilingWeight);
+        outputColor = mix(base, plaster, plasterWeight) * (1.0 - paint.r)
+          + min(paint.g, paint.r) * whiteTint;
       }
       gl_FragColor = vec4(outputColor, 1.0);
     }

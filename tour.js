@@ -22,6 +22,7 @@
   const roomButtons = new Map();
   const planButtons = new Map();
   const panelPaths = window.panelPaths;
+  const whiteWallMaps = window.whiteWallMaps ?? {};
   const asset = (name) => window.offlineAssets?.[name] ?? `assets/${name}`;
   const deg = Math.PI / 180;
   const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
@@ -34,6 +35,7 @@
   let pendingFrame = 0;
   let loadingId = 0;
   let visibleRoom = null;
+  let whiteWallReady = false;
   let hdController;
 
   function message(text) {
@@ -59,10 +61,12 @@
     uniform sampler2D uImage;
     uniform sampler2D uMask;
     uniform samplerCube uHd;
+    uniform sampler2D uWhiteWalls;
     uniform vec2 uScale;
     uniform vec2 uYaw;
     uniform vec2 uPitch;
     uniform float uWarm;
+    uniform bool uWhite;
     uniform float uImageSide;
     uniform bool uShowHd;
 
@@ -105,6 +109,10 @@
       vec3 greigeLight = light * vec3(0.939, 0.868, 0.794) + (source - vec3(light)) * 0.12;
       vec3 outputColor = mix(source, greigeWood, uWarm * mask.r * woodWeight);
       outputColor = mix(outputColor, greigeLight, uWarm * mask.g * lightWeight);
+      if (uWhite) {
+        vec4 wall = texture2D(uWhiteWalls, atlasUV(face, 960.0));
+        outputColor = mix(source, wall.rgb, wall.a);
+      }
       gl_FragColor = vec4(outputColor, 1.0);
     }
   `;
@@ -136,21 +144,23 @@
     const position = gl.getAttribLocation(program, 'aPosition');
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
-    const uniforms = Object.fromEntries(['uImage', 'uMask', 'uHd', 'uScale', 'uYaw', 'uPitch', 'uWarm', 'uImageSide', 'uShowHd']
+    const uniforms = Object.fromEntries(['uImage', 'uMask', 'uHd', 'uWhiteWalls', 'uScale', 'uYaw', 'uPitch',
+      'uWarm', 'uWhite', 'uImageSide', 'uShowHd']
       .map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform1i(uniforms.uImage, 0);
     gl.uniform1i(uniforms.uMask, 1);
     gl.uniform1i(uniforms.uHd, 2);
+    gl.uniform1i(uniforms.uWhiteWalls, 3);
 
-    const textures = [gl.createTexture(), gl.createTexture()];
-    for (const [unit, texture] of textures.entries()) {
+    for (const unit of [0, 1, 3]) {
       gl.activeTexture(gl.TEXTURE0 + unit);
-      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
       gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
     }
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, 1, 1, 0, gl.RGBA, gl.UNSIGNED_BYTE, new Uint8Array(4));
     gl.activeTexture(gl.TEXTURE2);
     gl.bindTexture(gl.TEXTURE_CUBE_MAP, gl.createTexture());
     gl.texParameteri(gl.TEXTURE_CUBE_MAP, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
@@ -205,6 +215,9 @@
         const error = gl.getError();
         if (error !== gl.NO_ERROR) throw new Error(`WebGL cube upload failed (${error})`);
       },
+      setWhiteWalls(img) {
+        loadTexture(3, img);
+      },
       showHd() {
         gl.uniform1i(uniforms.uShowHd, 1);
         canvas.dataset.quality = 'hd';
@@ -226,6 +239,7 @@
         gl.uniform2f(uniforms.uYaw, Math.cos(yaw * deg), Math.sin(yaw * deg));
         gl.uniform2f(uniforms.uPitch, Math.cos(pitch * deg), Math.sin(pitch * deg));
         gl.uniform1f(uniforms.uWarm, color === 'warm' ? 1 : 0);
+        gl.uniform1i(uniforms.uWhite, whiteWallReady && color === 'white' ? 1 : 0);
         gl.drawArrays(gl.TRIANGLES, 0, 3);
       }
     };
@@ -246,10 +260,15 @@
   }
 
   function updatePalette() {
-    const available = Boolean(panelPaths[current.id]) && Boolean(renderer);
+    const warmAvailable = Boolean(panelPaths[current.id]) && Boolean(renderer);
+    const whiteAvailable = whiteWallReady && Boolean(renderer);
+    const available = warmAvailable || whiteAvailable;
+    const effective = (color === 'white' && !whiteAvailable) || (color === 'warm' && !warmAvailable)
+      ? 'original' : color;
     for (const button of colorButtons) {
-      button.disabled = !available;
-      button.setAttribute('aria-pressed', String(available && button.dataset.color === color));
+      const variant = button.dataset.color;
+      button.disabled = variant === 'white' ? !whiteAvailable : variant === 'warm' ? !warmAvailable : !available;
+      button.setAttribute('aria-pressed', String(variant === effective));
     }
     byId('palette-note').textContent = available ? '效果示意' : renderer ? '本空间保留原色' : '当前浏览器仅显示预览';
   }
@@ -307,6 +326,7 @@
     hdController = null;
     byId('quality-status').textContent = '';
     current = room;
+    whiteWallReady = false;
     byId('room-name').textContent = room.name;
     for (const map of [roomButtons, planButtons]) {
       for (const [id, button] of map) button.setAttribute('aria-current', String(id === room.id));
@@ -353,6 +373,22 @@
       if (token === loadingId) message('贴图加载失败，点选当前空间可重试。');
     };
     img.src = asset(`${room.id}.jpg`);
+    const whiteWallMap = whiteWallMaps[room.id];
+    if (whiteWallMap) {
+      const overlay = new Image();
+      overlay.onload = () => {
+        if (token !== loadingId) return;
+        try {
+          renderer.setWhiteWalls(overlay);
+          whiteWallReady = true;
+          updatePalette();
+          requestDraw();
+        } catch (error) {
+          console.warn(error);
+        }
+      };
+      overlay.src = whiteWallMap;
+    }
   }
 
   function togglePlan(open) {

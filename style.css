@@ -41,6 +41,7 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid #fff0ce; outline
 .swatches i { flex: 0 0 15px; height: 15px; border-radius: 50%; border: 1px solid #ffffff5e; }
 .original-chip { background: linear-gradient(135deg,#c8af8b 50%,#79543c 50%); }
 .warm-chip { background: #a49280; }
+.white-chip { background: #f7f5ef; }
 .view-controls { position: absolute; display: flex; gap: 6px; bottom: 20px; right: max(24px, env(safe-area-inset-right)); }
 .view-button { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #ffffff35; border-radius: 7px; background: #25221deb; font: 23px/1 system-ui,sans-serif; box-shadow: 0 2px 12px #100d082d; }
 .full-icon { display: block; width: 16px; height: 16px; background: linear-gradient(currentColor 0 0) top left / 6px 1px no-repeat,linear-gradient(currentColor 0 0) top left / 1px 6px no-repeat,linear-gradient(currentColor 0 0) top right / 6px 1px no-repeat,linear-gradient(currentColor 0 0) top right / 1px 6px no-repeat,linear-gradient(currentColor 0 0) bottom left / 6px 1px no-repeat,linear-gradient(currentColor 0 0) bottom left / 1px 6px no-repeat,linear-gradient(currentColor 0 0) bottom right / 6px 1px no-repeat,linear-gradient(currentColor 0 0) bottom right / 1px 6px no-repeat; }
@@ -73,12 +74,18 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid #fff0ce; outline
   .hint { margin-top: 6px; }
   .desktop-hint { display: none; }
   .palette { left: 12px; bottom: 12px; padding: 9px; }
+  .swatches { gap: 5px; }
+  .swatches button { gap: 5px; padding-inline: 6px; font-size: 13px; }
+  .swatches i { flex-basis: 12px; height: 12px; }
   .view-controls { right: 12px; bottom: 12px; flex-direction: column; gap: 4px; }
   .view-button { height: 36px; width: 36px; }
   .rooms { gap: 7px; padding-left: 13px; padding-right: 13px; }
   .room { flex-basis: 83px; height: 57px; }
   .room span { font-size: 13px; }
   .floorplan { right: 12px; }
+}
+@media (max-width: 320px) {
+  .swatches i { display: none; }
 }
 @media (max-height: 490px) and (orientation: landscape) {
   .room-title { top: 12px; }

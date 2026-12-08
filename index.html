@@ -4,12 +4,13 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="theme-color" content="#25241f">
-  <meta name="description" content="110㎡户型的 720° 室内全景漫游，切换原色与暖灰米色护墙板。">
+  <meta name="description" content="110㎡ 户型 720° 全景漫游，可切换原色、暖灰米色和白色乳胶漆墙面。">
   <link rel="icon" href="data:,">
   <title>颐海澐颂 · 110㎡ 全景漫游</title>
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=wall-paint">
   <script src="panels.js" defer></script>
-  <script src="tour.js" defer></script>
+  <script src="white-walls.js" defer></script>
+  <script src="tour.js?v=wall-paint" defer></script>
 </head>
 <body>
   <main class="tour" id="tour">
@@ -28,14 +29,15 @@
         <div class="room-name" id="room-name">客餐厅</div>
         <p class="hint"><span class="drag-icon" aria-hidden="true">↔</span>拖动环顾<span class="desktop-hint"> · 滚轮缩放</span><span id="quality-status" role="status"></span></p>
       </div>
-      <div class="palette" aria-label="护墙板颜色">
+      <div class="palette" role="group" aria-label="墙面方案">
         <div class="palette-title">
-          <span>护墙板颜色</span>
+          <span>墙面方案</span>
           <small id="palette-note">效果示意</small>
         </div>
         <div class="swatches">
           <button type="button" data-color="original" aria-pressed="false"><i aria-hidden="true" class="original-chip"></i>原色</button>
           <button type="button" data-color="warm" aria-pressed="true"><i aria-hidden="true" class="warm-chip"></i>暖灰米色</button>
+          <button type="button" data-color="white" aria-pressed="false" disabled><i aria-hidden="true" class="white-chip"></i>白色乳胶漆</button>
         </div>
       </div>
       <div class="view-controls" aria-label="视角控制">

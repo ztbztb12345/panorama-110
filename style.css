@@ -29,6 +29,7 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid #fff0ce; outline
 .room-name { font-family: "Songti SC", "Noto Serif CJK SC", SimSun, serif; font-size: clamp(28px, 4.6vw, 48px); letter-spacing: .08em; font-weight: 600; line-height: 1.2; }
 .hint { display: flex; align-items: center; margin: 9px 0 0; width: max-content; min-height: 28px; padding: 3px 8px; gap: 4px; color: #f7f2eb; background: #252018b0; border-radius: 5px; font-size: 13px; }
 .drag-icon { font-size: 17px; line-height: 1; }
+.touch-hint { display: none; }
 #quality-status:not(:empty)::before { content: " · "; }
 .palette { position: absolute; bottom: 20px; left: max(24px, env(safe-area-inset-left)); padding: 11px 13px 12px; border: 1px solid #ffffff35; border-radius: 10px; background: #25221ded; box-shadow: 0 8px 28px #100d082c; }
 .palette-title { display: flex; gap: 12px; align-items: baseline; justify-content: space-between; margin-bottom: 8px; font-size: 14px; }
@@ -46,8 +47,8 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid #fff0ce; outline
 .view-button { display: grid; place-items: center; width: 42px; height: 42px; border: 1px solid #ffffff35; border-radius: 7px; background: #25221deb; font: 23px/1 system-ui,sans-serif; box-shadow: 0 2px 12px #100d082d; }
 .full-icon { display: block; width: 16px; height: 16px; background: linear-gradient(currentColor 0 0) top left / 6px 1px no-repeat,linear-gradient(currentColor 0 0) top left / 1px 6px no-repeat,linear-gradient(currentColor 0 0) top right / 6px 1px no-repeat,linear-gradient(currentColor 0 0) top right / 1px 6px no-repeat,linear-gradient(currentColor 0 0) bottom left / 6px 1px no-repeat,linear-gradient(currentColor 0 0) bottom left / 1px 6px no-repeat,linear-gradient(currentColor 0 0) bottom right / 6px 1px no-repeat,linear-gradient(currentColor 0 0) bottom right / 1px 6px no-repeat; }
 .message { z-index: 2; position: absolute; top: 50%; left: 50%; transform: translate(-50%,-50%); width: max-content; max-width: 84%; padding: 10px 15px; border-radius: 7px; background: #25221df0; font-size: 14px; }
-.rooms { position: relative; overflow-x: auto; display: flex; justify-content: safe center; gap: 10px; padding: 10px max(24px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); border-top: 1px solid #ffffff25; scrollbar-width: thin; scrollbar-color: #7c7060 #25241f; }
-.room { position: relative; isolation: isolate; flex: 0 0 108px; height: 67px; overflow: hidden; border: 1px solid #ffffff2e; border-radius: 7px; background: #3d372e; padding: 0; text-align: left; }
+.rooms { display: grid; grid-template-columns: repeat(8, minmax(0, 108px)); justify-content: center; gap: 10px; padding: 10px max(24px, env(safe-area-inset-right)) max(10px, env(safe-area-inset-bottom)) max(24px, env(safe-area-inset-left)); border-top: 1px solid #ffffff25; }
+.room { position: relative; isolation: isolate; min-width: 0; height: 67px; overflow: hidden; border: 1px solid #ffffff2e; border-radius: 7px; background: #3d372e; padding: 0; text-align: left; }
 .room::before, .room::after { content: ""; z-index: -1; position: absolute; inset: 0; }
 .room::before { background: var(--thumb) center / cover; }
 .room::after { background: linear-gradient(0deg,#120f0cd9,transparent 83%); }
@@ -73,14 +74,15 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid #fff0ce; outline
   .room-title { top: 16px; left: 14px; }
   .hint { margin-top: 6px; }
   .desktop-hint { display: none; }
+  .touch-hint { display: inline; }
   .palette { left: 12px; bottom: 12px; padding: 9px; }
   .swatches { gap: 5px; }
   .swatches button { gap: 5px; padding-inline: 6px; font-size: 13px; }
   .swatches i { flex-basis: 12px; height: 12px; }
   .view-controls { right: 12px; bottom: 12px; flex-direction: column; gap: 4px; }
   .view-button { height: 36px; width: 36px; }
-  .rooms { gap: 7px; padding-left: 13px; padding-right: 13px; }
-  .room { flex-basis: 83px; height: 57px; }
+  .rooms { grid-template-columns: repeat(4, minmax(0, 120px)); gap: 6px; padding: 7px max(12px, env(safe-area-inset-right)) max(7px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+  .room { height: 44px; }
   .room span { font-size: 13px; }
   .floorplan { right: 12px; }
 }
@@ -91,5 +93,6 @@ button:focus-visible, canvas:focus-visible { outline: 2px solid #fff0ce; outline
   .room-title { top: 12px; }
   .palette { bottom: 10px; padding: 7px 9px; }
   .view-controls { bottom: 10px; flex-direction: row; }
+  .rooms { grid-template-columns: repeat(8, minmax(0, 108px)); gap: 5px; }
   .room { height: 45px; }
 }

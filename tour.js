@@ -8,8 +8,8 @@
     { id: 'master', name: '主卧', map: [74.5, 69], view: [-12, 1, 71] },
     { id: 'south', name: '次卧', map: [36.8, 69], view: [0, 0, 76] },
     { id: 'north', name: '北次卧', map: [70.4, 28.5], view: [0, 0, 76] },
-    { id: 'ensuite', name: '主卫', map: [76.6, 57.1], view: [0, 2, 80] },
-    { id: 'bath', name: '公卫', map: [71.6, 46], view: [90, 0, 76] }
+    { id: 'ensuite', name: '主卫', map: [76.6, 57.1], view: [-9, 4, 91] },
+    { id: 'bath', name: '公卫', map: [71.6, 46], view: [-12, 1, 84] }
   ];
   const byId = (id) => document.getElementById(id);
   const tour = byId('tour');
@@ -68,6 +68,7 @@
     uniform float uWarm;
     uniform bool uWhite;
     uniform float uImageSide;
+    uniform float uPaintSide;
     uniform bool uShowHd;
 
     vec3 cubeFace(vec3 ray) {
@@ -110,8 +111,16 @@
       vec3 outputColor = mix(source, greigeWood, uWarm * mask.r * woodWeight);
       outputColor = mix(outputColor, greigeLight, uWarm * mask.g * lightWeight);
       if (uWhite) {
-        vec4 wall = texture2D(uWhiteWalls, atlasUV(face, 960.0));
-        outputColor = mix(source, wall.rgb, wall.a);
+        // Red is wall coverage, green is premultiplied wall luminance,
+        // and blue is ceiling coverage. The original lighting gives the
+        // white ceiling its depth and keeps the light strips gently warm.
+        vec3 paint = texture2D(uWhiteWalls, atlasUV(face, uPaintSide)).rgb;
+        float lift = 0.31 * (1.0 - light) * smoothstep(0.15, 0.57, light);
+        float warmth = mix(0.16, 0.53, smoothstep(0.65, 0.95, light));
+        vec3 ceiling = (light + lift) * vec3(1.012, 1.0, 0.982) + (source - vec3(light)) * warmth;
+        float ceilingWeight = (1.0 - smoothstep(0.22, 0.42, saturation)) * smoothstep(0.10, 0.27, light);
+        outputColor = mix(source, ceiling, paint.b * ceilingWeight) * (1.0 - paint.r)
+          + paint.g * vec3(1.014, 1.0, 0.974);
       }
       gl_FragColor = vec4(outputColor, 1.0);
     }
@@ -145,7 +154,7 @@
     gl.enableVertexAttribArray(position);
     gl.vertexAttribPointer(position, 2, gl.FLOAT, false, 0, 0);
     const uniforms = Object.fromEntries(['uImage', 'uMask', 'uHd', 'uWhiteWalls', 'uScale', 'uYaw', 'uPitch',
-      'uWarm', 'uWhite', 'uImageSide', 'uShowHd']
+      'uWarm', 'uWhite', 'uImageSide', 'uPaintSide', 'uShowHd']
       .map((name) => [name, gl.getUniformLocation(program, name)]));
     gl.uniform1i(uniforms.uImage, 0);
     gl.uniform1i(uniforms.uMask, 1);
@@ -216,14 +225,23 @@
         if (error !== gl.NO_ERROR) throw new Error(`WebGL cube upload failed (${error})`);
       },
       setWhiteWalls(img) {
-        loadTexture(3, img);
+        let texture = img;
+        const maxSide = Math.floor(gl.getParameter(gl.MAX_TEXTURE_SIZE) / 3);
+        if (img.naturalWidth > maxSide * 3) {
+          texture = document.createElement('canvas');
+          texture.width = maxSide * 3;
+          texture.height = maxSide * 2;
+          texture.getContext('2d').drawImage(img, 0, 0, texture.width, texture.height);
+        }
+        loadTexture(3, texture);
+        gl.uniform1f(uniforms.uPaintSide, texture.width / 3);
       },
       showHd() {
         gl.uniform1i(uniforms.uShowHd, 1);
         canvas.dataset.quality = 'hd';
       },
       render() {
-        const ratio = Math.min(window.devicePixelRatio || 1, 1.7);
+        const ratio = Math.min(window.devicePixelRatio || 1, 2);
         const rect = canvas.getBoundingClientRect();
         const width = Math.max(1, Math.round(rect.width * ratio));
         const height = Math.max(1, Math.round(rect.height * ratio));
@@ -270,7 +288,7 @@
       button.disabled = variant === 'white' ? !whiteAvailable : variant === 'warm' ? !warmAvailable : !available;
       button.setAttribute('aria-pressed', String(variant === effective));
     }
-    byId('palette-note').textContent = available ? '效果示意' : renderer ? '本空间保留原色' : '当前浏览器仅显示预览';
+    byId('palette-note').textContent = available ? '效果示意' : renderer ? '正在准备方案' : '当前浏览器仅显示预览';
   }
 
   async function uploadFace(blob, index, target, signal) {
@@ -330,13 +348,6 @@
     byId('room-name').textContent = room.name;
     for (const map of [roomButtons, planButtons]) {
       for (const [id, button] of map) button.setAttribute('aria-current', String(id === room.id));
-    }
-    const selectedButton = roomButtons.get(room.id);
-    if (selectedButton && (
-      selectedButton.offsetLeft < byId('rooms').scrollLeft ||
-      selectedButton.offsetLeft + selectedButton.offsetWidth > byId('rooms').scrollLeft + byId('rooms').clientWidth
-    )) {
-      selectedButton.scrollIntoView({ block: 'nearest', inline: 'nearest' });
     }
     updatePalette();
     const token = ++loadingId;
@@ -443,7 +454,7 @@
   });
 
   function zoom(multiplier) {
-    fov = clamp(fov * multiplier, 26, 103);
+    fov = clamp(fov * multiplier, 15, 120);
     requestDraw();
   }
 
